@@ -75,6 +75,40 @@ First, it can potentially store an arbitrary type of values. Nevertheless, we ex
 
 Second, although a payload list can in theory exist on its own, it is intended to be used along with a respective document list. Therefore, the lookup functionality is replaced with operation to efficiently align a payload iterator with its document list iterator.
 
+A payload list defines the following types.
+
+| Type | Description |
+|:---- |:----------- |
+| `value_type` | the type of values stored (usually compressed) in the list |
+| `iterator_type` | the type of iterator (more below) |
+
+A payload list provides the following operations.
+
+| Operation | Returns |
+|:--------- |:------- |
+| `begin()` | an `iterator_type` pointing to the first element |
+| `end()`   | an `iterator_type` pointing to the position after the last element |
+| `template<class DocumentIterator>`<br>`at(DocumentIterator dit)` | an `iterator_type` pointing to the document iterator `dit` |
+
 ## Note On Document-Payload Separation
 
 The decision to decouple these two concepts could slightly decrease efficiency, though we do not expect a significant drop. On the other hand, we gain much flexibility in working with different types of processing. We can traverse documents and frequencies to compute scores on fly, or we can precompute several scoring functions without rebuilding the entire index.
+
+## Payload Iterators
+
+All payload iterators define the following types:
+
+| Type | Description |
+|:---- |:----------- |
+| `value_type` | the type of values being iterated |
+| `reference` | the type of dereferenced value, e.g., `const long&` |
+
+Let `i` and `j` be instances of `It`, which implements the payload iterator concept.
+
+| Operation | Returns |
+|:--------- |:------- |
+| `i != j`  | `bool` value that is `true` when `i` and `j` are at different positions |
+| `*i`   | a `reference` to the current value |
+| `++i` | an `It&` to `i` moved by one position |
+| `i++` (see comment below) | a copy of `i` before moving it by one position |
+| `template<class DocumentIterator>`<br>`align(DocumentIterator dit)` | an `iterator_type` align with `dit` |
