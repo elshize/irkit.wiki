@@ -111,4 +111,4 @@ Let `i` and `j` be instances of `It`, which implements the payload iterator conc
 | `*i`   | a `reference` to the current value |
 | `++i` | an `It&` to `i` moved by one position |
 | `i++` (see comment below) | a copy of `i` before moving it by one position |
-| `template<class DocumentIterator>`<br>`align(DocumentIterator dit)` | an `iterator_type` align with `dit` |
+| `template<class DIt>`<br>`align(DIt dit)` | an `iterator_type` align with a document iterator `dit` |
