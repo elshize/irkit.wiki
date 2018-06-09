@@ -66,3 +66,15 @@ It implements all of the above, plus the following:
 |:--------- |:------- |
 | `i.moveto(value_type doc)`  | an `It&` to i after moving it to `doc` or first greater, or position after last element if no elements greater or equal to `doc` exist |
 | `i.nextgeq(value_type doc)` | equivalent to copying `j = i` and moving `j.moveto(doc)` |
+
+# Payload List
+
+A payload list is similar to a document list with some important differences.
+
+First, it can potentially store an arbitrary type of values. Nevertheless, we expect it to be a primitive type, such as `int`, `long`, or `double`, with emphasis on storing integers, such as frequencies or discretized scores.
+
+Second, although a payload list can in theory exist on its own, it is intended to be used along with a respective document list. Therefore, the lookup functionality is replaced with operation to efficiently align a payload iterator with its document list iterator.
+
+## Note On Document-Payload Separation
+
+The decision to decouple these two concepts could slightly decrease efficiency, though we do not expect a significant drop. On the other hand, we gain much flexibility in working with different types of processing. We can traverse documents and frequencies to compute scores on fly, or we can precompute several scoring functions without rebuilding the entire index.
