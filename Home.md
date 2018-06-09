@@ -33,6 +33,8 @@ link_target_libraries(your_lib_or_exec ... irkit ...)
 
 ## Preinstalled
 
+(You can use https://github.com/elshize/irkit_based_example as an example.)
+
 First, you have to make sure that even the submodule dependencies are installed to use all available features. You can do that manually, or you can leave it to our build system by passing `IRKit_INSTALL_SUBMODULES` variable:
 
 ```shell
