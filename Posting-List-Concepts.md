@@ -177,48 +177,167 @@ document_list_iterator nextgeq(const value_type& doc);
 
 Similar to `moveto`, but returns a copy. **Use only for a good reason when a copy is necessary.**
 
+## Forward Iterator
+
+We can also distinguish a **forward document iterator**, which does not define `nextgeq` or `moveto`. Such iterator can be read only sequentially. E.g., an exhaustive TAAT processing algorithm only requires a forward iterator without the ability to look up documents.
+
 # Payload List
 
 A payload list is similar to a document list with some important differences.
 
-First, it can potentially store an arbitrary type of values. Nevertheless, we expect it to be a primitive type, such as `int`, `long`, or `double`, with emphasis on storing integers, such as frequencies or discretized scores.
+First, it can potentially store an arbitrary type of values. Nevertheless, we expect it to be a primitive type, such as `int`, `long`, or `double`, with emphasis on storing integers, such as frequencies or quantized scores.
 
 Second, although a payload list can in theory exist on its own, it is intended to be used along with a respective document list. Therefore, the lookup functionality is replaced with operation to efficiently align a payload iterator with its document list iterator.
 
-A payload list defines the following types.
 
-| Type | Description |
-|:---- |:----------- |
-| `value_type` | the type of values stored (usually compressed) in the list |
-| `iterator_type` | the type of iterator (more below) |
+```c++
+// Example class definition.
+class payload_list_view {
+public:
+    using value_type = /* implementation detail */;
+    using iterator_type = /* implementation detail */;
 
-A payload list provides the following operations.
+    payload_list_view();
+    payload_list_view(const payload_list_view&);
+    payload_list_view(payload_list_view&&);
+    payload_list_view& operator=(const payload_list_view&);
+    payload_list_view& operator=(payload_list_view&&);
+    payload_list_view(memory_view data);
 
-| Operation | Returns |
-|:--------- |:------- |
-| `begin()` | an `iterator_type` pointing to the first element |
-| `end()`   | an `iterator_type` pointing to the position after the last element |
-| `template<class DocumentIterator>`<br>`at(DocumentIterator dit)` | an `iterator_type` pointing to the document iterator `dit` |
+    iterator_type begin() const;
+    iterator_type end() const;
+    template<class DocumentIterator> iterator_type at(DocumentIterator doc_iter) const;
+};
+```
+## Detailed Description
 
-## Note On Document-Payload Separation
+```c++
+value_type
+```
 
-The decision to decouple these two concepts could slightly decrease efficiency, though we do not expect a significant drop. On the other hand, we gain much flexibility in working with different types of processing. We can traverse documents and frequencies to compute scores on fly, or we can precompute several scoring functions without rebuilding the entire index.
+The type of payloads.
 
-## Payload Iterators
+```c++
+iterator_type
+```
 
-All payload iterators define the following types:
+The type list iterator. See [Payload List Iterator](https://github.com/elshize/irkit/wiki/Posting-List-Concepts#payiter).
 
-| Type | Description |
-|:---- |:----------- |
-| `value_type` | the type of values being iterated |
-| `reference` | the type of dereferenced value, e.g., `const long&` |
+```c++
+payload_list_view();
+```
 
-Let `i` and `j` be instances of `It`, which implements the payload iterator concept.
+Constructs an empty list.
 
-| Operation | Returns |
-|:--------- |:------- |
-| `i != j`  | `bool` value that is `true` when `i` and `j` are at different positions |
-| `*i`   | a `reference` to the current value |
-| `++i` | an `It&` to `i` moved by one position |
-| `i++` (see comment below) | a copy of `i` before moving it by one position |
-| `template<class DIt>`<br>`align(DIt dit)` | an `iterator_type` align with a document iterator `dit` |
+
+```c++
+payload_list_view(const payload_list_view&);
+payload_list_view(payload_list_view&&);
+payload_list_view& operator=(const payload_list_view&);
+payload_list_view& operator=(payload_list_view&&);
+```
+
+Copy and move constructors and assignment operators.
+
+```c++
+payload_list_view(memory_view data);
+```
+
+Reads and stores list's metadata. Some implementations might read a few pointers and resolve the rest during iteration; other might read all available information about the blocks. This implementation specific.
+
+```c++
+iterator_type begin() const;
+iterator_type end() const;
+```
+
+Creates an iterator ("opens" a posting list) pointing to the beginning and the end of the list.
+See [Payload List Iterator](https://github.com/elshize/irkit/wiki/Posting-List-Concepts#payiter) for more information about iterators.
+
+```c++
+template<class DocumentIterator> iterator_type at(DocumentIterator doc_iter) const;
+```
+
+Returns an iterator pointing to the payload corresponding to `doc_iter`.
+
+# Payload Iterators
+
+```c++
+// Example class definition.
+class payload_list_iterator {
+public:
+    using value_type = /* implementation detail */;
+    using reference = /* implementation detail */;
+
+    payload_list_iterator();
+    payload_list_iterator(const payload_list_iterator&);
+    payload_list_iterator(payload_list_iterator&&);
+    payload_list_iterator& operator=(const payload_list_iterator&);
+    payload_list_iterator& operator=(payload_list_iterator&&);
+
+    /* Implementation-dependent constructors */
+
+    bool operator!=(const payload_list_iterator&);
+    reference operator*();
+    payload_list_iterator& operator++();
+    payload_list_iterator operator++(int);
+    payload_list_iterator& align(const value_type& doc);
+    document_list_iterator nextgeq(const value_type& doc);
+    template<class DocumentIterator> document_list_iterator align(DocumentIterator dit);
+};
+```
+
+## Detailed Description
+
+```c++
+value_type
+```
+
+The type of payload in the list.
+
+```c++
+reference
+```
+
+The type of reference, by default `const value_type&`.
+
+```c++
+payload_list_iterator();
+```
+
+Default constructor, points to the beginning of the list.
+
+```c++
+payload_list_iterator(const payload_list_iterator&);
+payload_list_iterator(payload_list_iterator&&);
+payload_list_iterator& operator=(const payload_list_iterator&);
+payload_list_iterator& operator=(payload_list_iterator&&);
+```
+
+Copy and move constructors and assignment operators.
+Note that typically an iterator owns come decompressed data, it is unwise to keep copying it too often.
+Rather, use one iterator copy for one iteration; use move semantics if needed.
+
+```c++
+bool operator!=(const payload_list_iterator&);
+```
+
+Compares two iterators on the same list. **Warning:** for efficiency reasons, testing association to the same list is inadvisable, therefore proper care should be exercised to compare only iterators belonging to a single list.
+
+```c++
+reference operator*();
+```
+
+Dereferences the iterator.
+
+```c++
+payload_list_iterator& operator++();
+payload_list_iterator operator++(int);
+```
+
+Moves the iterator to the next position. **Warning:** if there is no specific reason to copy the iterator, use prefix operator `++it` rather `it++` to avoid unnecessary copying.
+
+```c++
+template<class DocumentIterator> document_list_iterator align(DocumentIterator dit);
+```
+
+Aligns the iterator to a corresponding document iterator.
