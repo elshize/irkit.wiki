@@ -17,55 +17,165 @@ For many reasons (which might be written down another time), no inheritance is u
 A **document list view** is an object containing information needed to traverse a document list.
 For example, such view might decode a list block boundaries to later decode one block at a time when needed. (However, it might as well decompress all data right away, this is an implementation detail.)
 
-A document list defines the following typedefs.
+```c++
+// Example class definition.
+class document_list_view {
+public:
+    using value_type = /* implementation detail */;
+    using iterator_type = /* implementation detail */;
 
-| Type | Description |
-|:---- |:----------- |
-| `value_type` | the type of values stored (usually compressed) in the list, i.e., the type of document ID, typically `long` |
-| `iterator_type` | the type of iterator (more below) |
+    document_list_view();
+    document_list_view(const document_list_view&);
+    document_list_view(document_list_view&&);
+    document_list_view& operator=(const document_list_view&);
+    document_list_view& operator=(document_list_view&&);
+    document_list_view(memory_view data);
 
-A document list provides the following operations.
+    iterator_type begin() const;
+    iterator_type end() const;
+    iterator_type lookup(value_type doc) const;
+};
+```
 
-| Operation | Returns |
-|:--------- |:------- |
-| `begin()` | an `iterator_type` pointing to the first document |
-| `end()`   | an `iterator_type` pointing to the position after the last document |
-| `lookup(value_type doc)` | an `iterator_type` pointing to `doc` |
+## Detailed Description
 
-## Document Iterators
+```c++
+value_type
+```
 
-A document iterator takes care of traversing, skipping, decoding blocks, etc. Since it is read-only, this is a `const` iterator.
+The type of document IDs.
 
-All iterators define the following types:
+```c++
+iterator_type
+```
 
-| Type | Description |
-|:---- |:----------- |
-| `value_type` | the type of values being iterated, typically `long` |
-| `reference` | the type of dereferenced value, e.g., `const long&` |
+The type list iterator. See [Document List Iterator](https://github.com/elshize/irkit/wiki/Posting-List-Concepts#dociter).
 
-We distinguish two concepts of iterators (more to come?).
+```c++
+document_list_view();
+```
 
-### Forward Document Iterator
+Constructs an empty list.
 
-Let `i` and `j` be instances of `It`, which implements the forward document iterator concept.
 
-| Operation | Returns |
-|:--------- |:------- |
-| `i != j`  | `bool` value that is `true` when `i` and `j` are at different positions |
-| `*i`   | a `reference` to the current value |
-| `++i` | an `It&` to `i` moved by one position |
-| `i++` (see comment below) | a copy of `i` before moving it by one position |
+```c++
+document_list_view(const document_list_view&);
+document_list_view(document_list_view&&);
+document_list_view& operator=(const document_list_view&);
+document_list_view& operator=(document_list_view&&);
+```
 
-**Comment regarding** `i++`: If we agreed to use only `++i`, `i++` could become optional; not sure if we need it or not, but also such agreement could quickly get confused. One thing I know is that **if** one implements `i++`, it should follow the usual copy-before-increment semantic.
+Copy and move constructors and assignment operators.
 
-### Skipping Document Iterator
+```c++
+document_list_view(memory_view data);
+```
 
-It implements all of the above, plus the following:
+Reads and stores list's metadata. Some implementations might read a few pointers and resolve the rest during iteration; other might read all available information about the blocks. This implementation specific.
 
-| Operation | Returns |
-|:--------- |:------- |
-| `i.moveto(value_type doc)`  | an `It&` to i after moving it to `doc` or first greater, or position after last element if no elements greater or equal to `doc` exist |
-| `i.nextgeq(value_type doc)` | equivalent to copying `j = i` and moving `j.moveto(doc)` |
+```c++
+iterator_type begin() const;
+iterator_type end() const;
+```
+
+Creates an iterator ("opens" a posting list) pointing to the beginning and the end of the list.
+See [Document List Iterator](https://github.com/elshize/irkit/wiki/Posting-List-Concepts#dociter) for more information about iterators.
+
+```c++
+iterator_type lookup(value_type doc) const;
+```
+
+Returns an iterator pointing to either `doc` or the next greater ID. If no such ID exists, it will return `end()`.
+
+# Document Iterators
+
+A document iterator takes care of traversing, skipping, decoding blocks, etc. Since it is read-only, this is a `const` iterator. However, it is not thread-safe; two threads can use one posting list but not one iterator.
+
+```c++
+// Example class definition.
+class document_list_iterator {
+public:
+    using value_type = /* implementation detail */;
+    using reference = /* implementation detail */;
+
+    document_list_iterator();
+    document_list_iterator(const document_list_view&);
+    document_list_iterator(document_list_view&&);
+    document_list_iterator& operator=(const document_list_view&);
+    document_list_iterator& operator=(document_list_view&&);
+
+    /* Implementation-dependent constructors */
+
+    bool operator!=(const document_list_iterator&);
+    reference operator*();
+    document_list_iterator& operator++();
+    document_list_iterator operator++(int);
+    document_list_iterator& moveto(const value_type& doc);
+    document_list_iterator nextgeq(const value_type& doc);
+};
+```
+
+## Detailed Description
+
+```c++
+value_type
+```
+
+The type of document IDs in the list.
+
+```c++
+reference
+```
+
+The type of reference, by default `const value_type&`.
+
+```c++
+document_list_iterator();
+```
+
+Default constructor, points to the beginning of the list.
+
+```c++
+document_list_iterator(const document_list_view&);
+document_list_iterator(document_list_view&&);
+document_list_iterator& operator=(const document_list_view&);
+document_list_iterator& operator=(document_list_view&&);
+```
+
+Copy and move constructors and assignment operators.
+Note that typically an iterator owns come decompressed data, it is unwise to keep copying it too often.
+Rather, use one iterator copy for one iteration; use move semantics if needed.
+
+```c++
+bool operator!=(const document_list_iterator&);
+```
+
+Compares two iterators on the same list. **Warning:** for efficiency reasons, testing association to the same list is inadvisable, therefore proper care should be exercised to compare only iterators belonging to a single list.
+
+```c++
+reference operator*();
+```
+
+Dereferences the iterator.
+
+```c++
+document_list_iterator& operator++();
+document_list_iterator operator++(int);
+```
+
+Moves the iterator to the next position. **Warning:** if there is no specific reason to copy the iterator, use prefix operator `++it` rather `it++` to avoid unnecessary copying.
+
+```c++
+document_list_iterator& moveto(const value_type& doc);
+```
+
+Moves the iterator to either `doc` or the next greater ID. It will point to the end of the list (after the last element) in case such document ID does not exist in the list.
+
+```c++
+document_list_iterator nextgeq(const value_type& doc);
+```
+
+Similar to `moveto`, but returns a copy. **Use only for a good reason when a copy is necessary.**
 
 # Payload List
 
