@@ -17,7 +17,19 @@ template<class T>
 // requires ScoredPostingList<T>
 daat(span<T> postings);
 
-template<class T, class ScoreTag>
+template<class T, class F>
 // requires UnscoredPostingList<T> && TermScoreFn<F>
-daat(span<T> postings, ScoreTag);
+daat(span<T> postings, span<F> score_fn);
+```
+
+# WAND
+
+```cpp
+template<class T>
+// requires ScoredPostingList<T>
+wand(span<T> postings);
+
+template<class T, class F>
+// requires UnscoredPostingList<T> && TermScoreFn<F>
+wand(span<T> postings, span<F> score_fn);
 ```
