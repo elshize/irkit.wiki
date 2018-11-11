@@ -2,8 +2,9 @@
 
 ```cpp
 /// 
-template<class PostingList>
-taat(span<PostingList> postings);
+template<class T>
+// requires ScoredPostingList<T>
+taat(span<T> postings);
 
 template<class PostingList>
 taat(span<PostingList> postings);
