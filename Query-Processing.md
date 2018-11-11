@@ -1,3 +1,21 @@
+# Scorer Concept
+```cpp
+template<class Frequency>
+struct PostingScorer {
+    double operator()(Frequency freq);
+};
+
+template<class Document, class Frequency>
+struct TermScorer {
+    PostingScorer<Frequency> operator()(Document doc);
+};
+
+template<class TermId, class Document, class Frequency>
+struct IndexScorer {
+    TermScorer<Document, Frequency> operator()(TermId term);
+};
+```
+
 # Term at a Time
 
 ```cpp
